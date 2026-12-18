@@ -380,6 +380,7 @@
 
     @media (max-width: 768px) {
       header {
+        position: static;
         padding: 12px 14px;
       }
 
@@ -440,6 +441,51 @@
         padding: 0;
       }
     }
+
+    body.github-mode header {
+      position: static;
+    }
+
+    body.github-mode table {
+      font-size: 1.06rem;
+    }
+
+    body.github-mode .word-text {
+      font-size: 1.28rem;
+    }
+
+    body.github-mode .kk-text {
+      font-size: 0.98rem;
+    }
+
+    body.github-mode .speak-btn {
+      font-size: 0.88rem;
+      padding: 5px 10px;
+    }
+
+    body.github-mode .sentence-zh {
+      font-size: 0.98rem;
+    }
+
+    body.github-mode .notes-cell {
+      font-size: 0.96rem;
+    }
+
+    body.github-mode .meaning-cell {
+      font-size: 1.06rem;
+    }
+
+    body.github-mode .section-title {
+      font-size: 1.18rem;
+    }
+
+    body.github-mode .date-tab,
+    body.github-mode select,
+    body.github-mode input[type="search"],
+    body.github-mode button,
+    body.github-mode label.file-btn {
+      font-size: 0.95rem;
+    }
   </style>
 </head>
 <body>
@@ -490,6 +536,10 @@
   <div id="rowActionMenu" class="action-menu"></div>
 
   <script>
+    if (window.location.hostname.endsWith("github.io")) {
+      document.body.classList.add("github-mode");
+    }
+
     const state = {
       sections: [], // { title: string, rows: [...] }
       activeDate: "ALL",
