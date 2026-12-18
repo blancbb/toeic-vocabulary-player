@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TOEIC 單字一鍵發音播放器</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-hover: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: rgba(37, 99, 235, 0.10);
+      --green: #16a34a;
+      --green-soft: rgba(22, 163, 74, 0.12);
+      --amber: #b45309;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-group .subtitle {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    select, input[type="search"], button, label.file-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+
+    input[type="search"] {
+      width: 180px;
+    }
+
+    input[type="search"]:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    button, label.file-btn {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+    }
+
+    button:hover, label.file-btn:hover {
+      background: var(--surface-hover);
+      border-color: var(--accent);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button.primary {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-hover);
+      font-weight: 600;
+    }
+
+    button.danger {
+      background: rgba(239, 68, 68, 0.10);
+      border-color: #ef4444;
+      color: #dc2626;
+      font-weight: 600;
+    }
+
+    main {
+      max-width: 1280px;
+      margin: 20px auto 60px;
+      padding: 0 24px;
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .date-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .date-tab {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .date-tab.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-hover);
+      font-weight: 600;
+    }
+
+    .stats {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .section-block {
+      margin-bottom: 28px;
+    }
+
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 0 0 10px;
+      color: var(--accent-hover);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      text-align: left;
+    }
+
+    th {
+      background: #f8fafc;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr.playing {
+      background: var(--green-soft);
+    }
+
+    .word-cell {
+      min-width: 170px;
+    }
+
+    .word-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .word-text {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .kk-text {
+      font-size: 0.84rem;
+      color: var(--amber);
+      margin-top: 3px;
+      font-family: "Lucida Sans Unicode", "Segoe UI", sans-serif;
+    }
+
+    .speak-btn {
+      padding: 3px 8px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(37, 99, 235, 0.28);
+      color: var(--accent-hover);
+      white-space: nowrap;
+    }
+
+    .speak-btn:hover {
+      background: rgba(37, 99, 235, 0.18);
+    }
+
+    .action-cell {
+      width: 44px;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    .more-btn {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      justify-content: center;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      line-height: 1;
+    }
+
+    .more-btn:hover, .more-btn.active {
+      background: var(--surface-hover);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .action-menu {
+      position: fixed;
+      z-index: 100;
+      min-width: 156px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+      padding: 6px;
+      display: none;
+    }
+
+    .action-menu.open {
+      display: block;
+    }
+
+    .menu-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-size: 0.86rem;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .menu-item:hover {
+      background: var(--surface-hover);
+      border-color: transparent;
+    }
+
+    .menu-item.danger {
+      color: #dc2626;
+    }
+
+    .menu-item.danger:hover {
+      background: rgba(239, 68, 68, 0.10);
+    }
+
+    .meaning-cell {
+      min-width: 150px;
+      color: #1e40af;
+      font-weight: 500;
+    }
+
+    .sentence-cell {
+      min-width: 300px;
+    }
+
+    .sentence-en {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      justify-content: space-between;
+    }
+
+    .sentence-zh {
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      margin-top: 4px;
+    }
+
+    .notes-cell {
+      min-width: 240px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .notes-cell strong {
+      color: var(--text);
+    }
+
+    .empty-box {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      header {
+        padding: 12px 14px;
+      }
+
+      main {
+        padding: 0 12px;
+        margin: 14px auto 48px;
+      }
+
+      input[type="search"] {
+        width: 100%;
+      }
+
+      .table-wrap {
+        background: transparent;
+        border: none;
+        overflow-x: visible;
+      }
+
+      table, thead, tbody, th, td, tr {
+        display: block;
+      }
+
+      thead {
+        display: none;
+      }
+
+      tr {
+        position: relative;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px 14px 12px;
+        margin-bottom: 12px;
+      }
+
+      td {
+        border-bottom: none;
+        padding: 4px 0;
+        min-width: 0 !important;
+      }
+
+      .word-cell {
+        padding-right: 36px;
+        padding-bottom: 6px;
+      }
+
+      .meaning-cell {
+        padding-top: 6px;
+        border-top: 1px dashed var(--border);
+        margin-top: 6px;
+      }
+
+      .action-cell {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: auto;
+        padding: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="title-group">
+        <h1>🔊 TOEIC 單字一鍵發音播放器</h1>
+        <div class="subtitle" id="statusText">正在載入 TOEIC_Daily_Vocabulary.md...</div>
+      </div>
+
+      <div class="controls">
+        <input type="search" id="searchInput" placeholder="搜尋單字或中文..." />
+
+        <select id="voiceSelect" title="選擇英語發音語音"></select>
+
+        <select id="rateSelect" title="語速">
+          <option value="0.7">0.7x 慢速</option>
+          <option value="0.85">0.85x 稍慢</option>
+          <option value="1" selected>1.0x 正常</option>
+          <option value="1.15">1.15x 稍快</option>
+        </select>
+
+        <label class="checkbox-label" title="輪播時只念單字，不念例句">
+          <input type="checkbox" id="wordOnlyCheck" /> 只念單字
+        </label>
+
+        <button class="primary" id="playAllBtn">▶ 全部輪播</button>
+        <button class="danger" id="stopBtn" style="display:none;">⏹ 停止</button>
+
+        <select id="mdFileSelect" title="直接切換 English 資料夾內的筆記" style="display:none;"></select>
+
+        <label class="file-btn" title="從電腦選擇其他 .md 單字檔">
+          📂 其他檔案
+          <input type="file" id="fileInput" accept=".md,.txt" />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="toolbar-row">
+      <div class="date-tabs" id="dateTabs"></div>
+      <div class="stats" id="statsText"></div>
+    </div>
+    <div id="contentArea"></div>
+  </main>
+
+  <div id="rowActionMenu" class="action-menu"></div>
+
+  <script>
+    const state = {
+      sections: [], // { title: string, rows: [...] }
+      activeDate: "ALL",
+      search: "",
+      voices: [],
+      isLooping: false,
+      loopToken: 0,
+      fileName: "TOEIC_Daily_Vocabulary.md",
+      isServerFile: false,
+      canDelete: false
+    };
+
+    const statusText = document.getElementById("statusText");
+    const contentArea = document.getElementById("contentArea");
+    const dateTabs = document.getElementById("dateTabs");
+    const statsText = document.getElementById("statsText");
+    const voiceSelect = document.getElementById("voiceSelect");
+    const rateSelect = document.getElementById("rateSelect");
+    const searchInput = document.getElementById("searchInput");
+    const wordOnlyCheck = document.getElementById("wordOnlyCheck");
+    const playAllBtn = document.getElementById("playAllBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const fileInput = document.getElementById("fileInput");
+
+    // 初始化語音清單
+    function loadVoices() {
+      const allVoices = window.speechSynthesis.getVoices();
+      const enVoices = allVoices.filter(v => v.lang.toLowerCase().startsWith("en"));
+      state.voices = enVoices.length ? enVoices : allVoices;
+
+      voiceSelect.innerHTML = "";
+      if (!state.voices.length) {
+        const opt = document.createElement("option");
+        opt.textContent = "系統預設語音";
+        voiceSelect.appendChild(opt);
+        return;
+      }
+
+      // 優先挑選美式自然語音
+      let preferredIndex = state.voices.findIndex(v =>
+        /en-US/i.test(v.lang) && /Natural|Google|Aria|Jenny|Guy|Samantha/i.test(v.name)
+      );
+      if (preferredIndex === -1) {
+        preferredIndex = state.voices.findIndex(v => /en-US/i.test(v.lang));
+      }
+      if (preferredIndex === -1) preferredIndex = 0;
+
+      state.voices.forEach((v, idx) => {
+        const opt = document.createElement("option");
+        opt.value = idx;
+        opt.textContent = `${v.name} (${v.lang})`;
+        if (idx === preferredIndex) opt.selected = true;
+        voiceSelect.appendChild(opt);
+      });
+    }
+
+    loadVoices();
+    if ("onvoiceschanged" in window.speechSynthesis) {
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    function speakText(text) {
+      return new Promise((resolve) => {
+        if (!text) return resolve();
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        const voice = state.voices[Number(voiceSelect.value)];
+        if (voice) {
+          utter.voice = voice;
+          utter.lang = voice.lang;
+        } else {
+          utter.lang = "en-US";
+        }
+        utter.rate = Number(rateSelect.value) || 1;
+        utter.onend = () => resolve();
+        utter.onerror = () => resolve();
+        window.speechSynthesis.speak(utter);
+      });
+    }
+
+    function cleanMarkdown(str) {
+      return str
+        .replace(/\*\*(.*?)\*\*/g, "$1")
+        .replace(/`([^`]*)`/g, "$1")
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+        .trim();
+    }
+
+    function formatNotesHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/&lt;br\s*\/?&gt;/gi, "<br>")
+        .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+        .replace(/`([^`]*)`/g, "<code>$1</code>");
+    }
+
+    function parseMarkdownTables(md) {
+      const lines = md.split(/\r?\n/);
+      // 若檔案中有多個 # 一級標題（如多益聽力訓練 02、03...），就依 # 大標題分組；否則依 ## 二級標題（如日期）分組
+      const h1Count = lines.filter(l => /^#\s+/.test(l.trim())).length;
+      const groupByH1 = h1Count >= 2;
+
+      const sections = [];
+      let currentTitle = "單字表";
+      let headers = [];
+      let inTable = false;
+
+      const ensureSection = (title) => {
+        let sec = sections.find(s => s.title === title);
+        if (!sec) {
+          sec = { title, rows: [] };
+          sections.push(sec);
+        }
+        return sec;
+      };
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+
+        const headingMatch = line.match(/^(#{1,3})\s+(.+)$/);
+        if (headingMatch) {
+          const level = headingMatch[1].length;
+          const t = headingMatch[2].trim();
+          if (groupByH1) {
+            if (level === 1) {
+              currentTitle = t.replace(/\s*\(TOEIC Listening\)\s*-\s*高頻單字表/i, "");
+            }
+          } else {
+            if (level >= 2) {
+              currentTitle = t;
+            }
+          }
+          inTable = false;
+          headers = [];
+          continue;
+        }
+
+        if (line.startsWith("|") && line.endsWith("|")) {
+          const cells = line.slice(1, -1).split("|").map(c => c.trim());
+
+          // 忽略分隔線 | :--- | :--- |
+          if (cells.every(c => /^:?-{2,}:?$/.test(c))) {
+            continue;
+          }
+
+          if (!inTable) {
+            headers = cells;
+            inTable = true;
+            continue;
+          }
+
+          // 解析資料列，相容不同欄位數 (Daily 5欄 / Listening 6欄)
+          const findCol = (keywords) =>
+            headers.findIndex(h => keywords.some(k => h.includes(k)));
+
+          const idxWord = findCol(["單字"]);
+          const idxKK = findCol(["KK", "音標"]);
+          const idxMeaning = findCol(["中文", "釋義"]);
+          const idxSentence = findCol(["造句", "情境"]);
+          const idxNotes = findCol(["搭配詞", "同義詞", "備註"]);
+
+          const rawWord = idxWord >= 0 ? cells[idxWord] : cells[0] || "";
+          const rawKK = idxKK >= 0 ? cells[idxKK] : "";
+          const rawMeaning = idxMeaning >= 0 ? cells[idxMeaning] : "";
+          const rawSentence = idxSentence >= 0 ? cells[idxSentence] : "";
+          const rawNotes = idxNotes >= 0 ? cells[idxNotes] : "";
+
+          if (!rawWord) continue;
+
+          // 拆分英文造句與中文翻譯 (<br>（...）)
+          const parts = rawSentence.split(/<br\s*\/?>/i);
+          const sentenceEn = cleanMarkdown(parts[0] || "");
+          const sentenceZh = cleanMarkdown(parts.slice(1).join(" "));
+
+          const sec = ensureSection(currentTitle);
+          sec.rows.push({
+            lineNumber: i + 1,
+            word: cleanMarkdown(rawWord),
+            kk: cleanMarkdown(rawKK),
+            meaning: cleanMarkdown(rawMeaning),
+            sentenceEn,
+            sentenceZh,
+            notesRaw: rawNotes
+          });
+        } else {
+          inTable = false;
+        }
+      }
+
+      return sections.filter(s => s.rows.length > 0);
+    }
+
+    function getFilteredSections() {
+      const q = state.search.trim().toLowerCase();
+      return state.sections
+        .filter(sec => state.activeDate === "ALL" || sec.title === state.activeDate)
+        .map(sec => {
+          if (!q) return sec;
+          const rows = sec.rows.filter(r =>
+            r.word.toLowerCase().includes(q) ||
+            r.meaning.toLowerCase().includes(q) ||
+            r.sentenceEn.toLowerCase().includes(q) ||
+            r.sentenceZh.toLowerCase().includes(q)
+          );
+          return { ...sec, rows };
+        })
+        .filter(sec => sec.rows.length > 0);
+    }
+
+    function render() {
+      // 日期分頁標籤
+      dateTabs.innerHTML = "";
+      const allBtn = document.createElement("button");
+      allBtn.className = `date-tab ${state.activeDate === "ALL" ? "active" : ""}`;
+      allBtn.textContent = "全部";
+      allBtn.onclick = () => { state.activeDate = "ALL"; render(); };
+      dateTabs.appendChild(allBtn);
+
+      state.sections.forEach(sec => {
+        const btn = document.createElement("button");
+        btn.className = `date-tab ${state.activeDate === sec.title ? "active" : ""}`;
+        btn.textContent = `${sec.title} (${sec.rows.length})`;
+        btn.onclick = () => { state.activeDate = sec.title; render(); };
+        dateTabs.appendChild(btn);
+      });
+
+      const filtered = getFilteredSections();
+      const totalCount = filtered.reduce((acc, s) => acc + s.rows.length, 0);
+      statsText.textContent = `顯示 ${totalCount} 個單字`;
+
+      if (!filtered.length) {
+        contentArea.innerHTML = `<div class="empty-box">找不到符合的單字，或尚未載入 Markdown 單字檔。</div>`;
+        return;
+      }
+
+      contentArea.innerHTML = "";
+      filtered.forEach(sec => {
+        const block = document.createElement("section");
+        block.className = "section-block";
+
+        const h2 = document.createElement("h2");
+        h2.className = "section-title";
+        h2.textContent = `📅 ${sec.title}`;
+        block.appendChild(h2);
+
+        const wrap = document.createElement("div");
+        wrap.className = "table-wrap";
+
+        const table = document.createElement("table");
+        table.innerHTML = `
+          <thead>
+            <tr>
+              <th>單字 / KK 音標</th>
+              <th>多益情境造句（點擊發音）</th>
+              <th>搭配詞 / 同義詞 / 變化</th>
+              <th>中文釋義</th>
+              <th style="width:44px;"></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        `;
+        const tbody = table.querySelector("tbody");
+
+        sec.rows.forEach((row, idx) => {
+          const tr = document.createElement("tr");
+          tr.dataset.rowId = `${sec.title}-${idx}`;
+
+          // 單字欄
+          const tdWord = document.createElement("td");
+          tdWord.className = "word-cell";
+          tdWord.innerHTML = `
+            <div class="word-row">
+              <span class="word-text">${row.word}</span>
+              <button class="speak-btn" title="念單字">🔊 念單字</button>
+            </div>
+            ${row.kk ? `<div class="kk-text">${row.kk}</div>` : ""}
+          `;
+          tdWord.querySelector(".speak-btn").onclick = () => {
+            stopLoop();
+            speakText(row.word);
+          };
+
+          // 釋義欄
+          const tdMeaning = document.createElement("td");
+          tdMeaning.className = "meaning-cell";
+          tdMeaning.textContent = row.meaning;
+
+          // 造句欄
+          const tdSentence = document.createElement("td");
+          tdSentence.className = "sentence-cell";
+          tdSentence.innerHTML = `
+            <div class="sentence-en">
+              <span>${row.sentenceEn}</span>
+              ${row.sentenceEn ? `<button class="speak-btn" title="念整句例句">▶ 例句</button>` : ""}
+            </div>
+            ${row.sentenceZh ? `<div class="sentence-zh">${row.sentenceZh}</div>` : ""}
+          `;
+          const sentBtn = tdSentence.querySelector("button");
+          if (sentBtn) {
+            sentBtn.onclick = () => {
+              stopLoop();
+              speakText(row.sentenceEn);
+            };
+          }
+
+          // 筆記欄
+          const tdNotes = document.createElement("td");
+          tdNotes.className = "notes-cell";
+          tdNotes.innerHTML = formatNotesHtml(row.notesRaw);
+
+          // 右側三個點操作欄
+          const tdAction = document.createElement("td");
+          tdAction.className = "action-cell";
+          const moreBtn = document.createElement("button");
+          moreBtn.className = "more-btn";
+          moreBtn.title = "更多操作";
+          moreBtn.textContent = "⋮";
+          moreBtn.onclick = (e) => {
+            e.stopPropagation();
+            openRowMenu(moreBtn, row);
+          };
+          tdAction.appendChild(moreBtn);
+
+          tr.append(tdWord, tdSentence, tdNotes, tdMeaning, tdAction);
+          tbody.appendChild(tr);
+        });
+
+        wrap.appendChild(table);
+        block.appendChild(wrap);
+        contentArea.appendChild(block);
+      });
+    }
+
+    function stopLoop() {
+      state.isLooping = false;
+      state.loopToken++;
+      window.speechSynthesis.cancel();
+      playAllBtn.style.display = "inline-flex";
+      stopBtn.style.display = "none";
+      document.querySelectorAll("tr.playing").forEach(el => el.classList.remove("playing"));
+    }
+
+    function sleep(ms) {
+      return new Promise(r => setTimeout(r, ms));
+    }
+
+    async function startLoop() {
+      const filtered = getFilteredSections();
+      const queue = [];
+      filtered.forEach(sec => {
+        sec.rows.forEach((row, idx) => {
+          queue.push({ rowId: `${sec.title}-${idx}`, row });
+        });
+      });
+      if (!queue.length) return;
+
+      state.isLooping = true;
+      const myToken = ++state.loopToken;
+      playAllBtn.style.display = "none";
+      stopBtn.style.display = "inline-flex";
+
+      for (const item of queue) {
+        if (!state.isLooping || state.loopToken !== myToken) break;
+
+        document.querySelectorAll("tr.playing").forEach(el => el.classList.remove("playing"));
+        const tr = document.querySelector(`tr[data-row-id="${CSS.escape(item.rowId)}"]`);
+        if (tr) {
+          tr.classList.add("playing");
+          tr.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+
+        await speakText(item.row.word);
+        if (!state.isLooping || state.loopToken !== myToken) break;
+        await sleep(450);
+
+        if (!wordOnlyCheck.checked && item.row.sentenceEn) {
+          if (!state.isLooping || state.loopToken !== myToken) break;
+          await speakText(item.row.sentenceEn);
+          await sleep(600);
+        }
+      }
+
+      if (state.loopToken === myToken) {
+        stopLoop();
+      }
+    }
+
+    playAllBtn.onclick = startLoop;
+    stopBtn.onclick = stopLoop;
+
+    searchInput.oninput = (e) => {
+      state.search = e.target.value;
+      render();
+    };
+
+    function loadFromMarkdownText(text, name, isServerFile = false, keepActiveDate = false) {
+      state.fileName = name;
+      state.isServerFile = isServerFile;
+      state.sections = parseMarkdownTables(text);
+      if (!keepActiveDate || !state.sections.some(s => s.title === state.activeDate)) {
+        state.activeDate = "ALL";
+      }
+      const total = state.sections.reduce((a, s) => a + s.rows.length, 0);
+      statusText.textContent = `已載入 ${name}（共 ${total} 個單字）`;
+      render();
+    }
+
+    const rowActionMenu = document.getElementById("rowActionMenu");
+    let activeMoreBtn = null;
+
+    function closeRowMenu() {
+      rowActionMenu.classList.remove("open");
+      if (activeMoreBtn) {
+        activeMoreBtn.classList.remove("active");
+        activeMoreBtn = null;
+      }
+    }
+
+    function openRowMenu(btn, row) {
+      if (activeMoreBtn === btn && rowActionMenu.classList.contains("open")) {
+        closeRowMenu();
+        return;
+      }
+      closeRowMenu();
+      activeMoreBtn = btn;
+      btn.classList.add("active");
+
+      rowActionMenu.innerHTML = "";
+
+      const copyItem = document.createElement("button");
+      copyItem.className = "menu-item";
+      copyItem.innerHTML = "📋 複製單字";
+      copyItem.onclick = () => {
+        navigator.clipboard?.writeText(row.word);
+        closeRowMenu();
+      };
+      rowActionMenu.appendChild(copyItem);
+
+      if (state.canDelete) {
+        const delItem = document.createElement("button");
+        delItem.className = "menu-item danger";
+        delItem.innerHTML = "🗑 已學會（刪除）";
+        delItem.onclick = () => {
+          closeRowMenu();
+          deleteWord(row);
+        };
+        rowActionMenu.appendChild(delItem);
+      }
+
+      rowActionMenu.classList.add("open");
+
+      const rect = btn.getBoundingClientRect();
+      const menuRect = rowActionMenu.getBoundingClientRect();
+      const left = Math.max(8, rect.right - menuRect.width);
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const top = spaceBelow >= menuRect.height + 8
+        ? rect.bottom + 4
+        : Math.max(8, rect.top - menuRect.height - 4);
+
+      rowActionMenu.style.left = `${left}px`;
+      rowActionMenu.style.top = `${top}px`;
+    }
+
+    document.addEventListener("click", (e) => {
+      if (!rowActionMenu.contains(e.target) && e.target !== activeMoreBtn) {
+        closeRowMenu();
+      }
+    });
+    window.addEventListener("scroll", closeRowMenu, true);
+
+    async function deleteWord(row) {
+      if (!state.isServerFile) return;
+      if (!confirm(`確定已學會「${row.word}」，並從 ${state.fileName} 刪除嗎？`)) return;
+      stopLoop();
+      try {
+        const res = await fetch("../api/delete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            file: state.fileName,
+            word: row.word,
+            line: row.lineNumber
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          alert(`刪除失敗：${data.error || "未知錯誤"}`);
+          return;
+        }
+        await loadServerFile(state.fileName, true);
+      } catch (err) {
+        alert("刪除失敗，請確認 TOEIC_Player.bat 視窗仍在執行中。");
+      }
+    }
+
+    fileInput.onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => loadFromMarkdownText(reader.result, file.name, false);
+      reader.readAsText(file, "utf-8");
+    };
+
+    // 支援拖放 .md 檔案到視窗
+    document.body.addEventListener("dragover", e => e.preventDefault());
+    document.body.addEventListener("drop", e => {
+      e.preventDefault();
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = () => loadFromMarkdownText(reader.result, file.name, false);
+        reader.readAsText(file, "utf-8");
+      }
+    });
+
+    const mdFileSelect = document.getElementById("mdFileSelect");
+
+    function loadServerFile(filename, keepActiveDate = false) {
+      stopLoop();
+      return fetch(`../${encodeURIComponent(filename)}`, { cache: "no-store" })
+        .then(res => {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.text();
+        })
+        .then(text => loadFromMarkdownText(text, filename, true, keepActiveDate));
+    }
+
+    mdFileSelect.onchange = (e) => {
+      if (e.target.value) {
+        loadServerFile(e.target.value);
+      }
+    };
+
+    function populateFileSelect(files) {
+      if (!Array.isArray(files) || !files.length) return false;
+      mdFileSelect.innerHTML = "";
+      files.forEach(name => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = `📄 ${name}`;
+        mdFileSelect.appendChild(opt);
+      });
+      mdFileSelect.style.display = "inline-block";
+      return true;
+    }
+
+    // 先嘗試本機 Python 伺服器的 /api/files，失敗則改讀靜態 files.json（GitHub Pages 用）
+    fetch("../api/files", { cache: "no-store" })
+      .then(res => {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(files => {
+        state.canDelete = true;
+        if (populateFileSelect(files)) {
+          return loadServerFile(files[0]);
+        }
+        return loadServerFile("TOEIC_Daily_Vocabulary.md");
+      })
+      .catch(() => {
+        state.canDelete = false;
+        fetch("../files.json", { cache: "no-store" })
+          .then(res => {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json();
+          })
+          .then(files => {
+            if (populateFileSelect(files)) {
+              return loadServerFile(files[0]);
+            }
+            return loadServerFile("TOEIC_Daily_Vocabulary.md");
+          })
+          .catch(() => {
+            loadServerFile("TOEIC_Daily_Vocabulary.md").catch(() => {
+              statusText.textContent = "請點擊右上方「📂 其他檔案」或直接把 .md 檔拖進來（建議用 TOEIC_Player.bat 開啟即可自動載入）";
+              contentArea.innerHTML = `<div class="empty-box">目前是直接開啟 HTML，瀏覽器安全限制無法自動讀取本機檔案。<br><br>請點右上角 <strong>「📂 其他檔案」</strong> 選擇 <code>TOEIC_Daily_Vocabulary.md</code>，或雙擊 <strong><code>tools/TOEIC_Player.bat</code></strong> 即可自動載入！</div>`;
+            });
+          });
+      });
+  </script>
+</body>
+</html>

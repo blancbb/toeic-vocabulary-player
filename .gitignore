@@ -1,0 +1,11 @@
+*
+!.gitignore
+!index.html
+!files.json
+!TOEIC_Daily_Vocabulary.md
+!TOEIC_Listening_Vocabulary.md
+!tools/
+!tools/TOEIC_Player.html
+!tools/TOEIC_Player.py
+!tools/TOEIC_Player.bat
+!tools/sync_github.bat
