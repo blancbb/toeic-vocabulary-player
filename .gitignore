@@ -1,5 +1,6 @@
 *
 !.gitignore
+!.nojekyll
 !index.html
 !files.json
 !TOEIC_Daily_Vocabulary.md
