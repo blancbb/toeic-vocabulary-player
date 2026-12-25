@@ -448,23 +448,59 @@
 
     /* 圖片卡模式 */
     [hidden] { display: none !important; }
-    body.card-mode #playAllBtn, body.card-mode .word-only-label { display: none !important; }
-    .flash { max-width: 440px; margin: 0 auto; }
-    .flash-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
-    .flash-progress { font-weight: 700; color: var(--green); font-variant-numeric: tabular-nums; }
-    .flash-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }
-    .flash-photo { display: block; width: 100%; height: min(44vh, 360px); object-fit: cover; background: #dde3ea; }
-    .flash-body { padding: 16px 18px 18px; }
+    body.card-mode #playAllBtn, body.card-mode .word-only-label, body.card-mode #cardModeBtn,
+    body.card-mode .title-group, body.card-mode .toolbar-row,
+    body.card-mode:not(.settings-open) .header-inner { display: none !important; }
+    body.card-mode header { position: sticky; padding: 8px 16px; }
+    body.card-mode main { margin-top: 14px; margin-bottom: 20px; }
+    .card-bar { max-width: 1000px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .card-bar .spacer { flex: 1; }
+    .flash-progress { font-weight: 700; color: var(--green); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    body.card-mode .header-inner, .card-settings { max-width: 1000px; margin: 10px auto 4px; }
+    .card-settings { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+    .card-settings .hint { flex-basis: 100%; font-size: 0.82rem; color: var(--text-muted); }
+
+    .flash { max-width: 1000px; margin: 0 auto; }
+    .flash-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; min-height: min(60vh, 440px); touch-action: pan-y; }
+    .flash-media { position: relative; background: #dde3ea; min-height: 200px; }
+    .flash-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .flash-media.no-photo { display: grid; place-items: center; color: var(--text-muted); }
+    .flash-body { padding: 18px 20px; min-width: 0; }
     .flash-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .flash-row > :first-child { min-width: 0; }
     .flash-word { font-size: 1.9rem; line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; }
+    .flash-tag { display: inline-block; font-size: 0.78rem; font-weight: 600; margin-bottom: 4px; color: var(--amber); }
+    .flash-tag.known { color: var(--green); }
     .flash-part { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px; }
     .flash-en { font-size: 1.08rem; }
     .flash-meaning { color: #1e40af; font-weight: 600; }
+    .flash-notes { font-size: 0.85rem; color: var(--text-muted); margin-top: 8px; }
     .flash-reveal { width: 100%; justify-content: center; margin-top: 14px; min-height: 44px; }
-    .flash-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .flash-actions { display: grid; grid-template-columns: auto 1fr 1fr auto; gap: 8px; margin-top: 10px; }
     .flash-actions button { justify-content: center; min-height: 50px; font-weight: 600; }
-    .flash-credit { text-align: center; font-size: 0.76rem; color: var(--text-muted); margin-top: 8px; }
+    .flash-actions button:disabled { opacity: 0.4; cursor: default; }
+    .flash-actions .chosen { box-shadow: inset 0 0 0 2px currentColor; }
+    .flash-credit { text-align: center; font-size: 0.76rem; color: var(--text-muted); margin-top: 6px; }
     .flash-credit a { color: inherit; }
+
+    .word-list-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .word-list-top .primary { margin-left: auto; }
+    .word-list { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .word-item { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+    .word-item:last-child { border-bottom: none; }
+    .word-open { flex: 1; min-width: 0; border: none; background: none; padding: 0; text-align: left; gap: 12px; }
+    .word-open:hover { background: none; }
+    .word-thumb { flex: none; width: 64px; height: 48px; border-radius: 8px; object-fit: cover; background: #dde3ea; }
+    .word-open b { display: block; font-size: 1.02rem; }
+    .word-open small { display: block; color: var(--text-muted); font-size: 0.84rem; }
+
+    @media (max-width: 768px) {
+      .flash-card { grid-template-columns: 1fr; min-height: 0; }
+      .flash-media { height: min(36vh, 300px); }
+      .flash-media.no-photo { height: 90px; min-height: 0; }
+      .flash-body { padding: 14px 16px; }
+      .card-settings .keys { display: none; }
+    }
 
     body.github-mode header {
       position: static;
@@ -514,6 +550,15 @@
 </head>
 <body>
   <header>
+    <div class="card-bar" id="cardBar" hidden>
+      <select id="cardDate" title="選擇日期"></select>
+      <span class="flash-progress" id="cardProgress"></span>
+      <button id="cardSearchChip" title="清除搜尋" hidden></button>
+      <span class="spacer"></span>
+      <button id="cardViewBtn"></button>
+      <button id="cardTableBtn">📋 表格</button>
+      <button id="cardSettingsBtn" aria-expanded="false">⚙ 設定</button>
+    </div>
     <div class="header-inner">
       <div class="title-group">
         <h1>🔊 TOEIC 單字一鍵發音播放器</h1>
@@ -549,6 +594,13 @@
         </label>
       </div>
     </div>
+    <div class="card-settings" id="cardSettings" hidden>
+      <label class="checkbox-label"><input type="checkbox" id="autoSpeakCheck" /> 換卡自動發音</label>
+      <label class="checkbox-label"><input type="checkbox" id="shuffleCheck" /> 隨機順序</label>
+      <label class="checkbox-label"><input type="checkbox" id="recallCheck" /> 看圖想單字（先藏起單字和例句）</label>
+      <div class="hint keys">快捷鍵：← 上一個　→ 記住了　↓ 還不熟　↑ 看中文　空白鍵 念單字</div>
+      <div class="hint">手機：右滑 記住了，左滑 還不熟。回頭看時，→ 和右滑只會往前走，不會改掉原本的選擇。</div>
+    </div>
   </header>
 
   <main>
@@ -577,10 +629,7 @@
       isServerFile: false,
       canDelete: false,
       cardMode: false,
-      images: {},      // 單字 -> { id: Pexels 照片編號, pos: 裁切位置, alt: 圖片說明 }
-      cardQueue: [],
-      cardStep: 0,
-      recall: false    // true = 先只看圖片，自己想單字
+      images: {}       // 單字 -> { id: Pexels 照片編號, pos: 裁切位置 }
     };
 
     const statusText = document.getElementById("statusText");
@@ -912,15 +961,36 @@
     }
 
     // ===== 圖片卡 =====
-    // 進度只記在這個瀏覽器，不會刪除筆記裡的單字
-    const KNOWN_KEY = "toeic-cards-known";
-    function getKnown() {
-      try { return new Set(JSON.parse(localStorage.getItem(KNOWN_KEY)) || []); }
-      catch { return new Set(); }
+    // 進度與設定只存在這個瀏覽器，不會更動筆記裡的單字
+    const PROGRESS_KEY = "toeic-cards-progress"; // { 單字: "known" | "weak" }
+    const SETTINGS_KEY = "toeic-cards-settings";
+    const REPEAT_GAP = 5; // 按「還不熟」後，隔幾張再出現
+
+    function loadStored(key, fallback) {
+      try { return JSON.parse(localStorage.getItem(key)) || fallback; }
+      catch { return fallback; }
     }
-    function saveKnown(set) {
-      try { localStorage.setItem(KNOWN_KEY, JSON.stringify([...set])); } catch {}
+    function store(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
     }
+
+    // Object.create(null) 避免單字剛好和物件內建屬性同名
+    const progress = Object.assign(Object.create(null), loadStored(PROGRESS_KEY, {}));
+    // 沿用第一版圖片卡已記住的單字
+    loadStored("toeic-cards-known", []).forEach(w => { if (!progress[w]) progress[w] = "known"; });
+    const cardSettings = { autoSpeak: true, shuffle: true, recall: false, ...loadStored(SETTINGS_KEY, {}) };
+
+    const cards = {
+      rows: [],        // 目前日期與搜尋範圍內的所有單字
+      view: "practice",// practice 或 list
+      listTab: "weak",
+      source: [],      // 這一輪要練的單字，供「再練一次」使用
+      deck: [],
+      pos: 0,
+      furthest: 0,     // 練到最前面的位置；小於它代表正在回頭看
+      answered: false, // 看圖想單字：是否已看答案
+      showZh: false
+    };
 
     function el(tag, className, text) {
       const node = document.createElement(tag);
@@ -928,143 +998,329 @@
       if (text) node.textContent = text;
       return node;
     }
-
-    function speakButton(label, text) {
-      const btn = el("button", "speak-btn", label);
-      btn.onclick = () => { stopLoop(); speakText(text); };
+    function button(text, className, onClick) {
+      const btn = el("button", className, text);
+      btn.onclick = onClick;
       return btn;
     }
-
-    // 依目前的日期分頁與搜尋結果，重新排出還沒記住的卡片
-    function startCards(sections) {
-      state.cardRows = sections.flatMap(s => s.rows).filter(r => Object.hasOwn(state.images, r.word));
-      const known = getKnown();
-      state.cardQueue = state.cardRows.filter(r => !known.has(r.word));
-      state.cardStep = 0;
-      renderCard();
+    function speakButton(label, text) {
+      return button(label, "speak-btn", () => { stopLoop(); speakText(text); });
+    }
+    function cardImage(word) {
+      return Object.hasOwn(state.images, word) ? state.images[word] : null;
+    }
+    function photoUrl(image, width) {
+      return `https://images.pexels.com/photos/${image.id}/pexels-photo-${image.id}.jpeg?auto=compress&cs=tinysrgb&w=${width}`;
+    }
+    function rowsWith(status) {
+      return status === "all" ? cards.rows : cards.rows.filter(r => progress[r.word] === status);
     }
 
-    function renderCard() {
-      const total = state.cardRows.length;
-      const left = state.cardQueue.length;
-      statsText.textContent = `${total} 張圖片卡`;
+    // 日期、搜尋或筆記檔改變時，重新整理範圍；同一個單字只留一張
+    function startCards(sections) {
+      const seen = new Set();
+      cards.rows = sections.flatMap(s => s.rows).filter(r => !seen.has(r.word) && seen.add(r.word));
+      startDeck(cards.rows.filter(r => progress[r.word] !== "known"), cards.view);
+    }
+
+    function startDeck(rows, view = "practice", startWord = null) {
+      cards.source = rows;
+      cards.deck = [...rows];
+      if (startWord) {
+        // 從清單點進來：照清單順序，從點的那個字開始
+        const i = cards.deck.findIndex(r => r.word === startWord);
+        cards.deck = [...cards.deck.slice(i), ...cards.deck.slice(0, i)];
+      } else if (cardSettings.shuffle) {
+        for (let i = cards.deck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [cards.deck[i], cards.deck[j]] = [cards.deck[j], cards.deck[i]];
+        }
+      }
+      cards.furthest = 0;
+      cards.view = view;
+      goTo(0);
+    }
+
+    function goTo(pos) {
+      cards.pos = Math.max(0, Math.min(pos, cards.deck.length));
+      cards.furthest = Math.max(cards.furthest, cards.pos);
+      cards.answered = !cardSettings.recall;
+      cards.showZh = false;
+      stopLoop();
+      renderCards();
+      const row = cards.deck[cards.pos];
+      if (row && cards.view === "practice" && cardSettings.autoSpeak && cards.answered) speakText(row.word);
+    }
+
+    function rate(status) {
+      const row = cards.deck[cards.pos];
+      if (!row) return;
+      progress[row.word] = status;
+      store(PROGRESS_KEY, progress);
+      const next = cards.pos + 1;
+      const later = cards.deck.findIndex((r, i) => i >= next && r.word === row.word);
+      if (status === "known") {
+        cards.deck = cards.deck.filter((r, i) => i < next || r.word !== row.word);
+        if (later !== -1 && later < cards.furthest) cards.furthest--;
+      } else if (later === -1) {
+        cards.deck.splice(Math.min(Math.max(next, cards.furthest) + REPEAT_GAP, cards.deck.length), 0, row);
+      }
+      goTo(next);
+    }
+
+    // 右鍵／右滑：回頭看時只往前走，不會改掉原本的選擇
+    function forward() {
+      if (cards.pos < cards.furthest) goTo(cards.pos + 1);
+      else rate("known");
+    }
+
+    function revealNext() {
+      if (!cards.answered) {
+        cards.answered = true;
+        renderCards();
+        if (cardSettings.autoSpeak) speakText(cards.deck[cards.pos].word);
+      } else {
+        cards.showZh = !cards.showZh;
+        renderCards();
+      }
+    }
+
+    function renderCards() {
+      renderCardBar();
       contentArea.innerHTML = "";
-
-      if (!total) {
-        contentArea.appendChild(el("div", "empty-box", "這個範圍的單字還沒有圖片。"));
-        return;
-      }
-
       const wrap = el("div", "flash");
-      const top = el("div", "flash-top");
-      top.appendChild(el("span", "flash-progress", `已記住 ${total - left} / ${total}`));
-      const modeBtn = el("button", "", state.recall ? "改成：看單字" : "改成：看圖想單字");
-      modeBtn.onclick = () => { state.recall = !state.recall; state.cardStep = 0; renderCard(); };
-      top.appendChild(modeBtn);
-      wrap.appendChild(top);
       contentArea.appendChild(wrap);
+      if (!cards.rows.length) wrap.appendChild(el("div", "empty-box", "這個範圍找不到單字。"));
+      else if (cards.view === "list") renderWordList(wrap);
+      else if (cards.pos >= cards.deck.length) renderFinished(wrap);
+      else renderCard(wrap, cards.deck[cards.pos]);
+    }
 
-      if (!left) {
-        const done = el("div", "empty-box");
-        done.appendChild(el("p", "", "這個範圍的單字都記住了！"));
-        const again = el("button", "primary", "再練一次");
-        again.onclick = () => {
-          const known = getKnown();
-          state.cardRows.forEach(r => known.delete(r.word));
-          saveKnown(known);
-          render();
-        };
-        done.appendChild(again);
-        wrap.appendChild(done);
-        return;
-      }
+    function renderCardBar() {
+      const dateSelect = document.getElementById("cardDate");
+      dateSelect.innerHTML = "";
+      dateSelect.appendChild(new Option("全部日期", "ALL"));
+      state.sections.forEach(s => dateSelect.appendChild(new Option(`${s.title} (${s.rows.length})`, s.title)));
+      dateSelect.value = state.activeDate;
+      document.getElementById("cardProgress").textContent = `已記住 ${rowsWith("known").length} / ${cards.rows.length}`;
+      const chip = document.getElementById("cardSearchChip");
+      chip.hidden = !state.search;
+      chip.textContent = `搜尋：${state.search} ✕`;
+      document.getElementById("cardViewBtn").textContent =
+        cards.view === "list" ? "🖼 回到卡片" : `☰ 清單（不熟 ${rowsWith("weak").length}）`;
+    }
 
-      const row = state.cardQueue[0];
-      const image = state.images[row.word];
-      // level 1 單字、2 英文例句、3 中文；看圖模式從 0（只有圖片）開始
-      const level = state.recall ? state.cardStep : state.cardStep + 1;
-
+    function renderCard(wrap, row) {
+      const image = cardImage(row.word);
       const card = el("div", "flash-card");
-      const photo = el("img", "flash-photo");
-      photo.src = `https://images.pexels.com/photos/${image.id}/pexels-photo-${image.id}.jpeg?auto=compress&cs=tinysrgb&w=900`;
-      photo.alt = level < 1 ? "單字提示圖片" : (image.alt || row.word);
-      photo.style.objectPosition = image.pos || "50% 50%";
-      card.appendChild(photo);
+      const media = el("div", image ? "flash-media" : "flash-media no-photo", image ? "" : "尚未配圖");
+      if (image) {
+        const photo = el("img", "flash-photo");
+        photo.src = photoUrl(image, 900);
+        photo.alt = cards.answered ? row.word : "單字提示圖片";
+        photo.style.objectPosition = image.pos || "50% 50%";
+        photo.draggable = false;
+        media.appendChild(photo);
+      }
+      card.appendChild(media);
 
       const body = el("div", "flash-body");
-      if (level < 1) {
-        body.appendChild(el("div", "flash-en", "看著圖片，說出英文單字"));
+      const status = progress[row.word];
+      if (status) body.appendChild(el("div", `flash-tag ${status}`, status === "known" ? "✓ 已記住" : "還不熟"));
+
+      if (!cards.answered) {
+        body.appendChild(el("div", "flash-en", image ? "看著圖片，說出英文單字" : "看中文，說出英文單字"));
+        if (!image) body.appendChild(el("div", "flash-meaning", row.meaning));
+        body.appendChild(button("看答案", "flash-reveal", revealNext));
       } else {
-        const wordRow = el("div", "flash-row");
+        const top = el("div", "flash-row");
         const wordBox = el("div");
         wordBox.appendChild(el("div", "flash-word", row.word));
         if (row.kk) wordBox.appendChild(el("div", "kk-text", row.kk));
-        wordRow.append(wordBox, speakButton("🔊 念單字", row.word));
-        body.appendChild(wordRow);
-      }
-      if (level >= 2 && row.sentenceEn) {
-        const part = el("div", "flash-part flash-row");
-        part.append(el("div", "flash-en", row.sentenceEn), speakButton("▶ 例句", row.sentenceEn));
-        body.appendChild(part);
-      }
-      if (level >= 3) {
-        const part = el("div", "flash-part");
-        part.appendChild(el("div", "flash-meaning", row.meaning));
-        if (row.sentenceZh) part.appendChild(el("div", "sentence-zh", row.sentenceZh));
-        body.appendChild(part);
-      } else {
-        const reveal = el("button", "flash-reveal", ["看答案", "看英文例句", "確認中文"][level]);
-        reveal.onclick = () => { state.cardStep++; renderCard(); };
-        body.appendChild(reveal);
+        top.append(wordBox, speakButton("🔊 念單字", row.word));
+        body.appendChild(top);
+        if (row.sentenceEn) {
+          const part = el("div", "flash-part flash-row");
+          part.append(el("div", "flash-en", row.sentenceEn), speakButton("▶ 例句", row.sentenceEn));
+          body.appendChild(part);
+        }
+        if (cards.showZh) {
+          const part = el("div", "flash-part");
+          part.appendChild(el("div", "flash-meaning", row.meaning));
+          if (row.sentenceZh) part.appendChild(el("div", "sentence-zh", row.sentenceZh));
+          if (row.notesRaw) {
+            const notes = el("div", "flash-notes");
+            notes.innerHTML = formatNotesHtml(row.notesRaw);
+            part.appendChild(notes);
+          }
+          body.appendChild(part);
+        } else {
+          body.appendChild(button("看中文與搭配詞", "flash-reveal", revealNext));
+        }
       }
       card.appendChild(body);
+      addSwipe(card);
       wrap.appendChild(card);
 
       const actions = el("div", "flash-actions");
-      const later = el("button", "", "還不熟");
-      later.onclick = () => {
-        state.cardQueue.push(state.cardQueue.shift());
-        state.cardStep = 0;
-        renderCard();
-      };
-      const knownBtn = el("button", "primary", "記住了");
-      knownBtn.onclick = () => {
-        const known = getKnown();
-        known.add(row.word);
-        saveKnown(known);
-        state.cardQueue = state.cardQueue.filter(r => r.word !== row.word);
-        state.cardStep = 0;
-        renderCard();
-      };
-      actions.append(later, knownBtn);
+      const prev = button("‹ 上一個", "", () => goTo(cards.pos - 1));
+      prev.disabled = cards.pos === 0;
+      const weak = button("還不熟", status === "weak" ? "chosen" : "", () => rate("weak"));
+      const known = button("記住了", status === "known" ? "primary chosen" : "primary", () => rate("known"));
+      const next = button("下一個 ›", "", () => goTo(cards.pos + 1));
+      next.title = "先跳過，不改變記住或不熟";
+      actions.append(prev, weak, known, next);
       wrap.appendChild(actions);
 
-      const credit = el("div", "flash-credit", "照片：");
-      const link = el("a", "", "Pexels");
-      link.href = `https://www.pexels.com/photo/${image.id}/`;
-      link.target = "_blank";
-      link.rel = "noopener";
-      credit.appendChild(link);
-      wrap.appendChild(credit);
+      if (image) {
+        const credit = el("div", "flash-credit", "照片：");
+        const link = el("a", "", "Pexels");
+        link.href = `https://www.pexels.com/photo/${image.id}/`;
+        link.target = "_blank";
+        link.rel = "noopener";
+        credit.appendChild(link);
+        wrap.appendChild(credit);
+      }
     }
 
-    const cardModeBtn = document.getElementById("cardModeBtn");
-    cardModeBtn.onclick = () => {
+    function renderFinished(wrap) {
+      const weak = rowsWith("weak");
+      const box = el("div", "empty-box");
+      box.appendChild(el("p", "", cards.deck.length
+        ? `這一輪練完了！已記住 ${rowsWith("known").length} 個，不熟 ${weak.length} 個。`
+        : "這個範圍的單字都記住了！"));
+      const row = el("div", "controls");
+      row.style.justifyContent = "center";
+      if (cards.deck.length) row.appendChild(button("‹ 上一個", "", () => goTo(cards.pos - 1)));
+      if (weak.length) row.appendChild(button(`只練不熟的 ${weak.length} 個`, "primary", () => startDeck(weak)));
+      row.appendChild(button("全部重練", weak.length ? "" : "primary", () => startDeck(cards.rows)));
+      box.appendChild(row);
+      wrap.appendChild(box);
+    }
+
+    function renderWordList(wrap) {
+      const top = el("div", "word-list-top");
+      [["weak", "不熟"], ["known", "已記住"], ["all", "全部"]].forEach(([id, label]) => {
+        top.appendChild(button(`${label} ${rowsWith(id).length}`, `date-tab ${cards.listTab === id ? "active" : ""}`, () => {
+          cards.listTab = id;
+          renderCards();
+        }));
+      });
+      const rows = rowsWith(cards.listTab);
+      if (rows.length) top.appendChild(button(`▶ 練這 ${rows.length} 個`, "primary", () => startDeck(rows)));
+      wrap.appendChild(top);
+      if (!rows.length) {
+        wrap.appendChild(el("div", "empty-box", cards.listTab === "weak"
+          ? "目前沒有不熟的單字。練習時按「還不熟」，就會出現在這裡。"
+          : "目前還沒有記住的單字。"));
+        return;
+      }
+      const list = el("div", "word-list");
+      rows.forEach(row => {
+        const item = el("div", "word-item");
+        const open = button("", "word-open", () => startDeck(rows, "practice", row.word));
+        const image = cardImage(row.word);
+        const thumb = el(image ? "img" : "span", "word-thumb");
+        if (image) {
+          thumb.loading = "lazy";
+          thumb.src = photoUrl(image, 160);
+          thumb.alt = "";
+          thumb.style.objectPosition = image.pos || "50% 50%";
+        }
+        const text = el("span");
+        text.append(el("b", "", row.word), el("small", "", row.meaning));
+        open.append(thumb, text);
+        item.append(open, speakButton("🔊 念單字", row.word));
+        list.appendChild(item);
+      });
+      wrap.appendChild(list);
+    }
+
+    // 手機：右滑記住了、左滑還不熟
+    function addSwipe(card) {
+      let start = null;
+      card.addEventListener("touchstart", e => {
+        start = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+      }, { passive: true });
+      card.addEventListener("touchend", e => {
+        if (!start) return;
+        const dx = e.changedTouches[0].clientX - start.x;
+        const dy = e.changedTouches[0].clientY - start.y;
+        start = null;
+        if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        if (dx > 0) forward();
+        else rate("weak");
+      });
+    }
+
+    document.addEventListener("keydown", e => {
+      if (!state.cardMode || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+      if (e.key === "Escape") { toggleCardSettings(false); return; }
+      if (cards.view !== "practice" || e.target.closest("input, select, textarea")) return;
+      // 用 Tab 選到按鈕時，空白鍵與 Enter 仍是按下該按鈕
+      if (e.target.closest("button, a") && (e.key === " " || e.key === "Enter")) return;
+      const row = cards.deck[cards.pos];
+      const action = {
+        ArrowLeft: () => goTo(cards.pos - 1),
+        ArrowRight: () => row && forward(),
+        ArrowDown: () => rate("weak"),
+        ArrowUp: () => row && revealNext(),
+        Enter: () => row && revealNext(),
+        " ": () => row && cards.answered && speakText(row.word)
+      }[e.key];
+      if (!action) return;
+      e.preventDefault();
+      action();
+    });
+
+    function setCardMode(on) {
       stopLoop();
-      state.cardMode = !state.cardMode;
-      document.body.classList.toggle("card-mode", state.cardMode);
-      cardModeBtn.textContent = state.cardMode ? "📋 表格" : "🖼 圖片卡";
+      state.cardMode = on;
+      document.body.classList.toggle("card-mode", on);
+      document.getElementById("cardBar").hidden = !on;
+      toggleCardSettings(false);
+      cards.view = "practice";
       render();
-      // 手機上方選單較高，切到圖片卡時直接捲到卡片
-      if (state.cardMode && window.innerWidth <= 768) contentArea.scrollIntoView();
+      window.scrollTo(0, 0);
+    }
+    function toggleCardSettings(open) {
+      document.body.classList.toggle("settings-open", open);
+      document.getElementById("cardSettings").hidden = !open;
+      const btn = document.getElementById("cardSettingsBtn");
+      btn.setAttribute("aria-expanded", open);
+      btn.blur();
+    }
+
+    document.getElementById("cardModeBtn").onclick = () => setCardMode(true);
+    document.getElementById("cardTableBtn").onclick = () => setCardMode(false);
+    document.getElementById("cardSettingsBtn").onclick = () =>
+      toggleCardSettings(!document.body.classList.contains("settings-open"));
+    document.getElementById("cardDate").onchange = e => { state.activeDate = e.target.value; e.target.blur(); render(); };
+    document.getElementById("cardSearchChip").onclick = () => { searchInput.value = state.search = ""; render(); };
+    document.getElementById("cardViewBtn").onclick = e => {
+      e.currentTarget.blur();
+      stopLoop();
+      cards.view = cards.view === "list" ? "practice" : "list";
+      renderCards();
     };
+    [["autoSpeakCheck", "autoSpeak"], ["shuffleCheck", "shuffle"], ["recallCheck", "recall"]].forEach(([id, key]) => {
+      const box = document.getElementById(id);
+      box.checked = cardSettings[key];
+      box.onchange = () => {
+        cardSettings[key] = box.checked;
+        store(SETTINGS_KEY, cardSettings);
+        box.blur();
+        if (key === "shuffle") startDeck(cards.source, cards.view);
+        if (key === "recall") goTo(cards.pos);
+      };
+    });
 
     // 圖片對應表；讀不到時播放器其他功能照常使用
     fetch("../card_images.json", { cache: "no-store" })
       .then(res => (res.ok ? res.json() : {}))
       .then(images => {
         state.images = images;
-        if (state.cardMode) render();
+        if (state.cardMode) renderCards();
       })
       .catch(() => {});
 
