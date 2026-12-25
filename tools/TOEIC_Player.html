@@ -964,7 +964,6 @@
     // 進度與設定只存在這個瀏覽器，不會更動筆記裡的單字
     const PROGRESS_KEY = "toeic-cards-progress"; // { 單字: "known" | "weak" }
     const SETTINGS_KEY = "toeic-cards-settings";
-    const REPEAT_GAP = 5; // 按「還不熟」後，隔幾張再出現
 
     function loadStored(key, fallback) {
       try { return JSON.parse(localStorage.getItem(key)) || fallback; }
@@ -1063,7 +1062,7 @@
         cards.deck = cards.deck.filter((r, i) => i < next || r.word !== row.word);
         if (later !== -1 && later < cards.furthest) cards.furthest--;
       } else if (later === -1) {
-        cards.deck.splice(Math.min(Math.max(next, cards.furthest) + REPEAT_GAP, cards.deck.length), 0, row);
+        cards.deck.push(row); // 還不熟：排到這一輪的最後再出現
       }
       goTo(next);
     }
