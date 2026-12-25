@@ -8,6 +8,9 @@ import threading      # 用來開背景計時器（讓伺服器啟動後自動�
 import webbrowser     # 用來自動開啟電腦的預設瀏覽器
 
 
+PREFERRED_PORT = 48217  # 固定埠號，讓圖片卡的學習進度下次開啟還在
+
+
 def clean_markdown(text):
     """把 Markdown 粗體、反引號、連結語法去掉，方便比對單字"""
     text = re.sub(r"\*\*(.*?)\*\*", r"\1", text)
@@ -122,8 +125,14 @@ def main():
     # 把 english_dir 預先綁定成 PlayerHandler 的 directory 參數，這樣伺服器就會以 English 當作網站根目錄
     handler = functools.partial(PlayerHandler, directory=english_dir)
 
-    # 在本機 127.0.0.1 建立 TCP 伺服器；連接埠寫 0 代表讓作業系統自動挑選一個目前沒人使用的空閒埠號
-    with socketserver.TCPServer(("127.0.0.1", 0), handler) as httpd:
+    # 在本機 127.0.0.1 建立 TCP 伺服器。優先使用固定埠號，因為瀏覽器是依「網址＋埠號」保存圖片卡進度；
+    # 若該埠號已被占用，就改用 0，讓作業系統自動挑選一個空閒埠號（這次的進度會分開記錄）
+    try:
+        server = socketserver.TCPServer(("127.0.0.1", PREFERRED_PORT), handler)
+    except OSError:
+        server = socketserver.TCPServer(("127.0.0.1", 0), handler)
+
+    with server as httpd:
         port = httpd.server_address[1]                             # 取得系統剛才自動分配到的埠號
         url = f"http://127.0.0.1:{port}/tools/TOEIC_Player.html"   # 組合出播放器網頁的完整網址
         print(f"TOEIC 單字發音播放器已啟動：{url}")                 # 在終端機印出啟動網址

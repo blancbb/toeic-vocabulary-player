@@ -393,6 +393,10 @@
         width: 100%;
       }
 
+      .controls, .controls select {
+        max-width: 100%;
+      }
+
       .table-wrap {
         background: transparent;
         border: none;
@@ -441,6 +445,26 @@
         padding: 0;
       }
     }
+
+    /* 圖片卡模式 */
+    [hidden] { display: none !important; }
+    body.card-mode #playAllBtn, body.card-mode .word-only-label { display: none !important; }
+    .flash { max-width: 440px; margin: 0 auto; }
+    .flash-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .flash-progress { font-weight: 700; color: var(--green); font-variant-numeric: tabular-nums; }
+    .flash-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }
+    .flash-photo { display: block; width: 100%; height: min(44vh, 360px); object-fit: cover; background: #dde3ea; }
+    .flash-body { padding: 16px 18px 18px; }
+    .flash-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .flash-word { font-size: 1.9rem; line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; }
+    .flash-part { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px; }
+    .flash-en { font-size: 1.08rem; }
+    .flash-meaning { color: #1e40af; font-weight: 600; }
+    .flash-reveal { width: 100%; justify-content: center; margin-top: 14px; min-height: 44px; }
+    .flash-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .flash-actions button { justify-content: center; min-height: 50px; font-weight: 600; }
+    .flash-credit { text-align: center; font-size: 0.76rem; color: var(--text-muted); margin-top: 8px; }
+    .flash-credit a { color: inherit; }
 
     body.github-mode header {
       position: static;
@@ -508,7 +532,9 @@
           <option value="1.15">1.15x 稍快</option>
         </select>
 
-        <label class="checkbox-label" title="輪播時只念單字，不念例句">
+        <button id="cardModeBtn">🖼 圖片卡</button>
+
+        <label class="checkbox-label word-only-label" title="輪播時只念單字，不念例句">
           <input type="checkbox" id="wordOnlyCheck" /> 只念單字
         </label>
 
@@ -549,7 +575,12 @@
       loopToken: 0,
       fileName: "TOEIC_Daily_Vocabulary.md",
       isServerFile: false,
-      canDelete: false
+      canDelete: false,
+      cardMode: false,
+      images: {},      // 單字 -> { id: Pexels 照片編號, pos: 裁切位置, alt: 圖片說明 }
+      cardQueue: [],
+      cardStep: 0,
+      recall: false    // true = 先只看圖片，自己想單字
     };
 
     const statusText = document.getElementById("statusText");
@@ -772,6 +803,11 @@
       const totalCount = filtered.reduce((acc, s) => acc + s.rows.length, 0);
       statsText.textContent = `顯示 ${totalCount} 個單字`;
 
+      if (state.cardMode) {
+        startCards(filtered);
+        return;
+      }
+
       if (!filtered.length) {
         contentArea.innerHTML = `<div class="empty-box">找不到符合的單字，或尚未載入 Markdown 單字檔。</div>`;
         return;
@@ -874,6 +910,163 @@
         contentArea.appendChild(block);
       });
     }
+
+    // ===== 圖片卡 =====
+    // 進度只記在這個瀏覽器，不會刪除筆記裡的單字
+    const KNOWN_KEY = "toeic-cards-known";
+    function getKnown() {
+      try { return new Set(JSON.parse(localStorage.getItem(KNOWN_KEY)) || []); }
+      catch { return new Set(); }
+    }
+    function saveKnown(set) {
+      try { localStorage.setItem(KNOWN_KEY, JSON.stringify([...set])); } catch {}
+    }
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text) node.textContent = text;
+      return node;
+    }
+
+    function speakButton(label, text) {
+      const btn = el("button", "speak-btn", label);
+      btn.onclick = () => { stopLoop(); speakText(text); };
+      return btn;
+    }
+
+    // 依目前的日期分頁與搜尋結果，重新排出還沒記住的卡片
+    function startCards(sections) {
+      state.cardRows = sections.flatMap(s => s.rows).filter(r => Object.hasOwn(state.images, r.word));
+      const known = getKnown();
+      state.cardQueue = state.cardRows.filter(r => !known.has(r.word));
+      state.cardStep = 0;
+      renderCard();
+    }
+
+    function renderCard() {
+      const total = state.cardRows.length;
+      const left = state.cardQueue.length;
+      statsText.textContent = `${total} 張圖片卡`;
+      contentArea.innerHTML = "";
+
+      if (!total) {
+        contentArea.appendChild(el("div", "empty-box", "這個範圍的單字還沒有圖片。"));
+        return;
+      }
+
+      const wrap = el("div", "flash");
+      const top = el("div", "flash-top");
+      top.appendChild(el("span", "flash-progress", `已記住 ${total - left} / ${total}`));
+      const modeBtn = el("button", "", state.recall ? "改成：看單字" : "改成：看圖想單字");
+      modeBtn.onclick = () => { state.recall = !state.recall; state.cardStep = 0; renderCard(); };
+      top.appendChild(modeBtn);
+      wrap.appendChild(top);
+      contentArea.appendChild(wrap);
+
+      if (!left) {
+        const done = el("div", "empty-box");
+        done.appendChild(el("p", "", "這個範圍的單字都記住了！"));
+        const again = el("button", "primary", "再練一次");
+        again.onclick = () => {
+          const known = getKnown();
+          state.cardRows.forEach(r => known.delete(r.word));
+          saveKnown(known);
+          render();
+        };
+        done.appendChild(again);
+        wrap.appendChild(done);
+        return;
+      }
+
+      const row = state.cardQueue[0];
+      const image = state.images[row.word];
+      // level 1 單字、2 英文例句、3 中文；看圖模式從 0（只有圖片）開始
+      const level = state.recall ? state.cardStep : state.cardStep + 1;
+
+      const card = el("div", "flash-card");
+      const photo = el("img", "flash-photo");
+      photo.src = `https://images.pexels.com/photos/${image.id}/pexels-photo-${image.id}.jpeg?auto=compress&cs=tinysrgb&w=900`;
+      photo.alt = level < 1 ? "單字提示圖片" : (image.alt || row.word);
+      photo.style.objectPosition = image.pos || "50% 50%";
+      card.appendChild(photo);
+
+      const body = el("div", "flash-body");
+      if (level < 1) {
+        body.appendChild(el("div", "flash-en", "看著圖片，說出英文單字"));
+      } else {
+        const wordRow = el("div", "flash-row");
+        const wordBox = el("div");
+        wordBox.appendChild(el("div", "flash-word", row.word));
+        if (row.kk) wordBox.appendChild(el("div", "kk-text", row.kk));
+        wordRow.append(wordBox, speakButton("🔊 念單字", row.word));
+        body.appendChild(wordRow);
+      }
+      if (level >= 2 && row.sentenceEn) {
+        const part = el("div", "flash-part flash-row");
+        part.append(el("div", "flash-en", row.sentenceEn), speakButton("▶ 例句", row.sentenceEn));
+        body.appendChild(part);
+      }
+      if (level >= 3) {
+        const part = el("div", "flash-part");
+        part.appendChild(el("div", "flash-meaning", row.meaning));
+        if (row.sentenceZh) part.appendChild(el("div", "sentence-zh", row.sentenceZh));
+        body.appendChild(part);
+      } else {
+        const reveal = el("button", "flash-reveal", ["看答案", "看英文例句", "確認中文"][level]);
+        reveal.onclick = () => { state.cardStep++; renderCard(); };
+        body.appendChild(reveal);
+      }
+      card.appendChild(body);
+      wrap.appendChild(card);
+
+      const actions = el("div", "flash-actions");
+      const later = el("button", "", "還不熟");
+      later.onclick = () => {
+        state.cardQueue.push(state.cardQueue.shift());
+        state.cardStep = 0;
+        renderCard();
+      };
+      const knownBtn = el("button", "primary", "記住了");
+      knownBtn.onclick = () => {
+        const known = getKnown();
+        known.add(row.word);
+        saveKnown(known);
+        state.cardQueue = state.cardQueue.filter(r => r.word !== row.word);
+        state.cardStep = 0;
+        renderCard();
+      };
+      actions.append(later, knownBtn);
+      wrap.appendChild(actions);
+
+      const credit = el("div", "flash-credit", "照片：");
+      const link = el("a", "", "Pexels");
+      link.href = `https://www.pexels.com/photo/${image.id}/`;
+      link.target = "_blank";
+      link.rel = "noopener";
+      credit.appendChild(link);
+      wrap.appendChild(credit);
+    }
+
+    const cardModeBtn = document.getElementById("cardModeBtn");
+    cardModeBtn.onclick = () => {
+      stopLoop();
+      state.cardMode = !state.cardMode;
+      document.body.classList.toggle("card-mode", state.cardMode);
+      cardModeBtn.textContent = state.cardMode ? "📋 表格" : "🖼 圖片卡";
+      render();
+      // 手機上方選單較高，切到圖片卡時直接捲到卡片
+      if (state.cardMode && window.innerWidth <= 768) contentArea.scrollIntoView();
+    };
+
+    // 圖片對應表；讀不到時播放器其他功能照常使用
+    fetch("../card_images.json", { cache: "no-store" })
+      .then(res => (res.ok ? res.json() : {}))
+      .then(images => {
+        state.images = images;
+        if (state.cardMode) render();
+      })
+      .catch(() => {});
 
     function stopLoop() {
       state.isLooping = false;
